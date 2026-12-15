@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<title>imennidni</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="" width="36" height="36">
+  <h1>Именни дни</h1>
+  <button id="back" hidden aria-label="Назад">‹ Назад</button>
+</header>
+
+<main id="main">
+  <div class="month">
+    <button id="prev" aria-label="Предишен месец">‹</button>
+    <b id="month"></b>
+    <button id="next" aria-label="Следващ месец">›</button>
+  </div>
+  <nav><button id="tabCal">Календар</button><button id="tabList">Списък</button></nav>
+  <p id="msg" role="status"></p>
+  <div id="cal">
+    <div class="week"><span>п</span><span>в</span><span>с</span><span>ч</span><span>п</span><span>с</span><span>н</span></div>
+    <div id="grid"></div>
+  </div>
+  <div id="legend"><span><i class="c-off"></i>Почивен ден</span><span><i class="c-imen"></i>Имен ден</span><span><i class="c-prazn"></i>Празник</span><span><i class="c-prav"></i>Църковен</span><span><i class="c-svet"></i>Световен/проф.</span><span><i class="c-drugi"></i>Друг</span></div>
+  <ul id="dayList"></ul>
+  <ul id="list" hidden></ul>
+</main>
+
+<section id="searchPage" hidden>
+  <h2>Търсене на име</h2>
+  <input id="search" type="search" placeholder="Напр. Антон" aria-label="Търси име" autocomplete="off">
+  <ul id="results"></ul>
+</section>
+
+<article id="detail" hidden></article>
+
+<section id="settings" hidden>
+  <h2>Настройки</h2>
+  <h3>Показвай и известявай за</h3>
+  <div id="filters"></div>
+  <h3>Известия</h3>
+  <label class="time"><span>Час на известието</span><input type="time" id="at" value="09:00" step="900"></label>
+  <p class="hint">Праща се на всеки половин час, затова може да закъснее до 30 минути. След смяна на часа копирай абонамента отново в GitHub.</p>
+  <button id="subscribe" class="btn">Включи известията</button>
+  <textarea id="sub" rows="6" readonly hidden></textarea>
+  <button id="copy" class="btn" hidden>Копирай абонамента</button>
+  <button id="test" class="btn">Пробно известие</button>
+  <p id="status" role="status"></p>
+</section>
+
+<footer>
+  <button id="tabHome" aria-label="Календар"><i>▦</i>Календар</button>
+  <button id="tabSearch" aria-label="Търсене"><i>⌕</i>Търсене</button>
+  <button id="tabSettings" aria-label="Настройки"><i>⚙</i>Настройки</button>
+</footer>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

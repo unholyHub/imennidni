@@ -1,0 +1,22 @@
+name: Почивни дни
+on:
+  schedule:
+    - cron: "30 6 2 1 *" # в началото на годината
+    - cron: "30 6 2 7 *" # и през юли, за следващата година
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  holidays:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node build/holidays.mjs
+      - name: Запази, ако има нови години
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add web/data/holidays
+          git diff --cached --quiet || (git commit -m "Почивни дни" && git push)

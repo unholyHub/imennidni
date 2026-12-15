@@ -1,0 +1,6 @@
+node_modules/
+.env
+build/saved/
+build/src/bgzona_details.json
+cleanup.ps1
+publish.ps1
