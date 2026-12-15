@@ -1,4 +1,4 @@
-# imennidni — именни дни и празници
+# Именни дни
 
 **Приложение:** <https://unholyhub.github.io/imennidni/web/>  
 **Код:** <https://github.com/unholyHub/imennidni>
