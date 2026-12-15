@@ -1,5 +1,5 @@
 importScripts('config.js', 'common.js');
-const CACHE = 'imennidni-v11';
+const CACHE = 'imennidni-v12';
 const FILES = ['./', 'index.html', 'style.css', 'config.js', 'common.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'data/events.json'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

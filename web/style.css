@@ -80,3 +80,11 @@ label.time{justify-content:space-between;border:0;padding:6px 2px}
 label.time span{font-weight:600}
 #at{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg)}
 .hint{font-size:.85rem;color:var(--mute);margin:2px 0 8px}
+#install{display:flex;align-items:center;gap:10px;margin:4px 0 10px;padding:10px 12px 10px 14px;background:var(--a2);border-radius:14px;font-size:.92rem}
+#install span{flex:1}
+#install .go{padding:7px 14px;border-radius:10px;background:var(--a);color:var(--on);font-weight:700}
+#install #installX{color:var(--mute);padding:4px 8px}
+button{transition:transform .12s,background-color .15s,opacity .15s}
+button:active{transform:scale(.95)}
+.card,li{transition:background-color .15s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

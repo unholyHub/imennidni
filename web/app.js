@@ -2,6 +2,11 @@ const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? '', className: cls ?? '' });
 const today = sofiaDay();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const animate = (node, frames, ms = 240) => { if (!reduce.matches && node.animate) node.animate(frames, { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
+const fadeUp = [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }];
+const slideIn = dir => [{ opacity: 0, transform: `translateX(${dir * 28}px)` }, { opacity: 1, transform: 'none' }];
+let slide = 0, shown = '';
 let selected = location.hash.match(/^#d=(\d{4}-\d\d-\d\d)$/)?.[1] || today;
 let [year, month] = selected.split('-').map(Number);
 let events = {}, enabled = Object.keys(CATS), view = 'cal', request = 0;
@@ -41,13 +46,14 @@ function render() {
     if (list.some(e => e.off)) b.classList.add('off');
     if (day === today) b.classList.add('today');
     if (day === selected) b.classList.add('sel');
-    b.onclick = () => { selected = day; render(); };
+    b.onclick = () => { selected = day; render(); animate($('dayList'), fadeUp, 180); };
     cells.push(b);
     if (list.length) rows.push(row(day, list.map(label).join(' · '), d, cats));
   }
   $('grid').replaceChildren(...cells);
   $('dayList').replaceChildren(...visible(events, selected).map(e => row(selected, label(e), undefined, [catOf(e)])));
   $('list').replaceChildren(...rows);
+  if (slide) { const d = slide; slide = 0; [$('cal'), $('list'), $('dayList')].forEach(n => animate(n, slideIn(d))); }
 }
 
 async function load() {
@@ -70,12 +76,22 @@ function step(delta) {
   const d = new Date(year, month - 1 + delta);
   year = d.getFullYear(); month = d.getMonth() + 1;
   selected = `${year}-${pad(month)}-01`;
+  slide = delta;
   load();
 }
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
-$('tabCal').onclick = () => { view = 'cal'; render(); };
-$('tabList').onclick = () => { view = 'list'; render(); };
+$('tabCal').onclick = () => { view = 'cal'; render(); animate($('cal'), fadeUp, 180); };
+$('tabList').onclick = () => { view = 'list'; render(); animate($('list'), fadeUp, 180); };
+// Плъзгане наляво/надясно сменя месеца.
+let touchX = null;
+$('main').addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
+$('main').addEventListener('touchend', e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  touchX = null;
+  if (Math.abs(dx) > 70) step(dx < 0 ? 1 : -1);
+}, { passive: true });
 
 // Търсене по начало на име (отделен екран #q), в текущата година.
 $('search').oninput = async () => {
@@ -105,7 +121,12 @@ async function route() {
   for (const [id, name] of [['tabHome', 'main'], ['tabSearch', 'search'], ['tabSettings', 'settings']])
     $(id).classList.toggle('on', name === screen || (screen === 'detail' && name === 'main'));
   if (screen === 'settings') refreshSub();
-  if (screen === 'search') { $('search').focus(); if (!$('results').children.length) $('search').oninput(); }
+  if (screen !== shown) {
+    const node = { main: $('main'), search: $('searchPage'), detail: $('detail'), settings: $('settings') }[screen];
+    animate(node, screen === 'detail' ? slideIn(1) : fadeUp);
+    shown = screen;
+  }
+  if (screen === 'search' && !$('results').children.length) $('search').oninput();
   if (!day) return;
   const box = $('detail');
   try {
@@ -201,7 +222,32 @@ $('at').onchange = async () => {
 $('copy').onclick = () => navigator.clipboard.writeText($('sub').value).then(() => status('Копирано.'));
 $('test').onclick = async () => { if (await allowed()) await notifyToday(await navigator.serviceWorker.ready); };
 
+// Предложение за инсталиране.
+let deferred;
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone;
+const noInstall = () => { try { return localStorage.getItem('noInstall'); } catch { return ''; } };
+function showInstall() {
+  const can = !standalone && (deferred || ios);
+  $('install').hidden = !can || !!noInstall();
+  $('install2').hidden = !can;
+  $('installText').textContent = ios && !deferred ? 'Инсталирай: натисни „Споделяне“, после „Добави към началния екран“.' : 'Инсталирай приложението на телефона си.';
+  $('installBtn').hidden = !deferred;
+}
+async function doInstall() {
+  if (!deferred) return status('Натисни „Споделяне“ в браузъра, после „Добави към началния екран“.');
+  deferred.prompt();
+  await deferred.userChoice;
+  deferred = null;
+  showInstall();
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; showInstall(); });
+addEventListener('appinstalled', () => { deferred = null; showInstall(); });
+$('installBtn').onclick = $('install2').onclick = doInstall;
+$('installX').onclick = () => { try { localStorage.setItem('noInstall', '1'); } catch {} showInstall(); };
+
 (async () => {
+  showInstall();
   enabled = await getEnabled();
   $('at').value = await getNotifyAt();
   renderFilters();

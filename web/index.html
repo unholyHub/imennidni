@@ -17,6 +17,7 @@
 </header>
 
 <main id="main">
+  <div id="install" hidden><span id="installText"></span><button id="installBtn" class="go">Инсталирай</button><button id="installX" aria-label="Затвори">✕</button></div>
   <div class="month">
     <button id="prev" aria-label="Предишен месец">‹</button>
     <b id="month"></b>
@@ -45,6 +46,7 @@
   <h2>Настройки</h2>
   <h3>Показвай и известявай за</h3>
   <div id="filters"></div>
+  <button id="install2" class="btn" hidden>Инсталирай приложението</button>
   <h3>Известия</h3>
   <label class="time"><span>Час на известието</span><input type="time" id="at" value="09:00" step="900"></label>
   <p class="hint">Праща се на всеки половин час, затова може да закъснее до 30 минути. След смяна на часа копирай абонамента отново в GitHub.</p>
