@@ -154,7 +154,16 @@ async function route() {
 }
 window.onhashchange = route;
 $('back').onclick = () => { history.length > 1 ? history.back() : (location.hash = ''); };
-$('tabHome').onclick = () => { location.hash = ''; };
+// Второ натискане на „Календар“ (когато календарът вече е отворен) връща на днешния ден.
+function goToday() {
+  const [y, m] = today.split('-').map(Number);
+  const delta = (y - year) * 12 + (m - month);
+  selected = today;
+  scrollTo({ top: 0, behavior: reduce.matches ? 'auto' : 'smooth' });
+  if (delta) { year = y; month = m; slide = Math.sign(delta); load(); }
+  else { render(); animate($('dayList'), fadeUp, 180); }
+}
+$('tabHome').onclick = () => { if (shown === 'main') goToday(); else location.hash = ''; };
 $('tabSearch').onclick = () => { location.hash = 'q'; };
 $('tabSettings').onclick = () => { location.hash = 's'; };
 
