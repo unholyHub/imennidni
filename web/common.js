@@ -1,6 +1,9 @@
 // Общо за страницата и service worker-а.
 // Данните са шаблон по дати (data/events.json) - без значение от годината.
 // Подвижните събития се смятат по правила (отместване от Великден, n-ти ден от седмицата в месеца).
+// "moves": празници с обичайна дата md, които БПЦ мести – ако денят от седмицата е в w (0 = неделя),
+// или ако отместването от Великден е в ea. Тогава отиват на md + to дни или на Великден + toE дни.
+// "last": "ММ-ДД" на събитие – показва се само до тази дата в годината (напр. Петровите пости).
 const CATS = { imen: 'Именни дни', prazn: 'Празници и обичаи', prav: 'Църковни празници', svet: 'Световни и професионални дни', drugi: 'Други' };
 const sofiaDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Sofia' }).format(new Date());
 const label = e => e.names ? 'Имен ден: ' + e.names.join(', ') : e.title;
@@ -23,11 +26,19 @@ function eventsOn(tpl, day) {
   const [y, m, d] = day.split('-').map(Number);
   const t = Date.UTC(y, m - 1, d), md = `${pad2(m)}-${pad2(d)}`;
   const found = [];
-  const push = (list, f) => (list || []).forEach(e => found.push({ cat: e.c, title: e.t, names: e.n, d: e.d, f }));
+  const push = (list, f) => (list || []).forEach(e => { if (!(e.last && md > e.last)) found.push({ cat: e.c, title: e.t, names: e.n, d: e.d, f }); });
   push(tpl.fixed[md], pad2(m));
-  push(tpl.easter[Math.round((t - easter(y)) / 864e5)], 'm');
+  const ey = easter(y);
+  push(tpl.easter[Math.round((t - ey) / 864e5)], 'm');
   const dow = new Date(t).getUTCDay();
   for (const r of tpl.nth) if (r.m === m && r.w === dow && r.n === Math.ceil(d / 7)) push(r.e, 'm');
+  for (const r of tpl.moves || []) {
+    const [bm, bd] = r.md.split('-').map(Number), base = Date.UTC(y, bm - 1, bd);
+    let at = base;
+    if (r.w?.includes(new Date(base).getUTCDay()) || r.ea?.includes(Math.round((base - ey) / 864e5)))
+      at = r.toE != null ? ey + r.toE * 864e5 : base + r.to * 864e5;
+    if (at === t) push(r.e, pad2(bm));
+  }
   // Всички имена за деня - в един запис.
   const names = [...new Set(found.filter(e => e.names).flatMap(e => e.names))].sort((a, b) => a.localeCompare(b, 'bg'));
   const rest = found.filter(e => !e.names);
