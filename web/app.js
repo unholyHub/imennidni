@@ -15,6 +15,7 @@ const visible = (all, day) => (all[day] || []).filter(e => e.off || enabled.incl
 const longDate = day => new Date(day + 'T12:00').toLocaleDateString('bg-BG', { day: 'numeric', month: 'long', year: 'numeric' });
 
 const catOf = e => e.off ? 'off' : e.cat;
+const chip = e => e.off ? 'Почивен ден' : e.cat === 'uch' && /ваканция/i.test(e.title) ? 'Ученическа ваканция' : CATS[e.cat];
 const dots = cats => { const s = el('s', null, 'dots'); cats.forEach(c => s.append(el('i', null, 'c-' + c))); return s; };
 
 function row(day, text, right, cats = []) {
@@ -43,6 +44,7 @@ function render() {
     const b = el('button', d);
     const cats = [...new Set(list.map(catOf))];
     if (cats.length) b.append(dots(cats));
+    if (list.some(e => e.cat === 'uch')) b.classList.add('uch');
     if (list.some(e => e.off)) b.classList.add('off');
     if (day === today) b.classList.add('today');
     if (day === selected) b.classList.add('sel');
@@ -134,7 +136,7 @@ async function route() {
     if (location.hash !== '#d=' + day) return;
     const cards = list.map(e => {
       const card = el('div', null, 'card c-' + catOf(e));
-      card.append(el('small', e.off ? 'Почивен ден' : CATS[e.cat], 'chip'), el('h3', e.title));
+      card.append(el('small', chip(e), 'chip'), el('h3', e.title));
       if (e.names) card.append(el('p', e.names.join(', ')));
       if (e.d) {
         const more = document.createElement('details');
@@ -173,6 +175,7 @@ const ICONS = {
   prazn: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
   prav: '<path d="M12 3v18M7 8h10M9 21h6"/>',
   svet: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  uch: '<path d="M2 9l10-5 10 5-10 5zM6 11.5V16c2 2.5 10 2.5 12 0v-4.5M22 9v6"/>',
   drugi: '<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>'
 };
 const svg = (body, cls) => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;

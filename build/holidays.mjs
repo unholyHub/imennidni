@@ -19,7 +19,7 @@ const iso = d => d.toISOString().slice(0, 10);
 const pad = n => String(n).padStart(2, '0');
 
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ', ndash: '–', mdash: '—' };
-function toText(html) {
+export function toText(html) {
   return html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
     .replace(/<\s*(br|\/p|\/div|\/li|\/h\d|\/tr)\b[^>]*>/gi, '\n').replace(/<[^>]*>/g, '')
     .replace(/&(#\d+|[a-z]+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(+e.slice(1)) : entities[e.toLowerCase()] ?? m)

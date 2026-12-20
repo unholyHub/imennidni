@@ -4,7 +4,7 @@
 // "moves": празници с обичайна дата md, които БПЦ мести – ако денят от седмицата е в w (0 = неделя),
 // или ако отместването от Великден е в ea. Тогава отиват на md + to дни или на Великден + toE дни.
 // "last": "ММ-ДД" на събитие – показва се само до тази дата в годината (напр. Петровите пости).
-const CATS = { imen: 'Именни дни', prazn: 'Празници и обичаи', prav: 'Църковни празници', svet: 'Световни и професионални дни', drugi: 'Други' };
+const CATS = { imen: 'Именни дни', prazn: 'Празници и обичаи', prav: 'Църковни празници', svet: 'Световни и професионални дни', uch: 'Ученически', drugi: 'Други' };
 const sofiaDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Sofia' }).format(new Date());
 const label = e => e.names ? 'Имен ден: ' + e.names.join(', ') : e.title;
 const pad2 = n => String(n).padStart(2, '0');
@@ -60,14 +60,24 @@ function offDays(year) {
   });
 }
 
+// Ученически ваканции и неучебни дни (data/school.json): { "ГГГГ-ММ-ДД": [заглавия] }, периодите са включително.
+let schoolP;
+const schoolDays = () => schoolP ??= getJson('data/school.json').then(j => {
+  const days = {};
+  for (const p of j.periods)
+    for (let t = Date.parse(p.from); t <= Date.parse(p.to); t += 864e5) (days[new Date(t).toISOString().slice(0, 10)] ??= []).push(p.title);
+  return days;
+}).catch(() => { schoolP = null; return {}; });
+
 // Всички дни на годината: { "ГГГГ-ММ-ДД": [събития] }.
 async function yearEvents(year) {
-  const [tpl, off] = await Promise.all([template(), offDays(year)]);
+  const [tpl, off, school] = await Promise.all([template(), offDays(year), schoolDays()]);
   const res = {};
   for (let t = Date.UTC(year, 0, 1); new Date(t).getUTCFullYear() === year; t += 864e5) {
     const day = new Date(t).toISOString().slice(0, 10);
     const list = eventsOn(tpl, day);
     if (off[day]) list.unshift({ cat: 'prazn', title: off[day] === 'Почивен ден' ? off[day] : 'Почивен ден: ' + off[day], off: true });
+    for (const title of school[day] || []) list.push({ cat: 'uch', title });
     if (list.length) res[day] = list;
   }
   return res;
@@ -81,11 +91,18 @@ async function description(e) {
 }
 
 // Настройките са в Cache Storage - достъпно и от service worker-а.
+// "known" са категориите, съществували при записа: добавените след това са включени, докато не бъдат изключени.
 async function getEnabled() {
-  const r = await (await caches.open('settings')).match('enabled');
-  return r ? r.json() : Object.keys(CATS);
+  const c = await caches.open('settings'), r = await c.match('enabled');
+  if (!r) return Object.keys(CATS);
+  const k = await c.match('known'), known = k ? await k.json() : ['imen', 'prazn', 'prav', 'svet', 'drugi'];
+  return [...await r.json(), ...Object.keys(CATS).filter(key => !known.includes(key))];
 }
-const setEnabled = async v => (await caches.open('settings')).put('enabled', new Response(JSON.stringify(v)));
+async function setEnabled(v) {
+  const c = await caches.open('settings');
+  await c.put('enabled', new Response(JSON.stringify(v)));
+  await c.put('known', new Response(JSON.stringify(Object.keys(CATS))));
+}
 
 // Час на известието (локална настройка; влиза в абонамента, който се копира в GitHub).
 async function getNotifyAt() {
